@@ -6,16 +6,17 @@ import android.content.Context
 object Pump {
     fun isRunning(ctx: Context) = Store.pumpEndAt(ctx) > System.currentTimeMillis()
 
-    fun start(ctx: Context) {
-        val end = System.currentTimeMillis() + Store.pumpMinutes(ctx) * 60_000L
-        Store.setPumpEndAt(ctx, end)
+    fun start(ctx: Context, minutes: Int = Store.pumpMinutes(ctx)) {
+        val total = minutes * 60_000L
+        val end = System.currentTimeMillis() + total
+        Store.setPumpRun(ctx, end, total)
         Scheduler.schedulePumpDone(ctx, end)
         Notifier.cancelAlarm(ctx)
         Notifier.showTimer(ctx, end)
     }
 
     fun stop(ctx: Context) {
-        Store.setPumpEndAt(ctx, 0L)
+        Store.setPumpRun(ctx, 0L, 0L)
         Scheduler.cancelPumpDone(ctx)
         Notifier.cancelTimer(ctx)
         Notifier.cancelAlarm(ctx)
@@ -23,7 +24,7 @@ object Pump {
 
     /** Called when the timer runs out. */
     fun finished(ctx: Context) {
-        Store.setPumpEndAt(ctx, 0L)
+        Store.setPumpRun(ctx, 0L, 0L)
         Notifier.cancelTimer(ctx)
         Notifier.showAlarm(ctx, Notifier.Kind.PUMP_DONE, -1)
     }

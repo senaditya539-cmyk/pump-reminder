@@ -1,25 +1,30 @@
 package com.dapr.pumpreminder
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /** Small helpers so the screens can be built in code without layout XML. */
 object Ui {
-    const val BLUE = 0xFF0B6BCB.toInt()
-    const val BLUE_DARK = 0xFF084E96.toInt()
-    const val BG = 0xFFF2F6FB.toInt()
+    const val BLUE = 0xFF1565C0.toInt()
+    const val BLUE_LIGHT = 0xFFE3EEFB.toInt()
+    const val GREEN = 0xFF1E8E3E.toInt()
+    const val GREEN_LIGHT = 0xFFE6F4EA.toInt()
+    const val RED = 0xFFD93025.toInt()
+    const val RED_LIGHT = 0xFFFCE8E6.toInt()
+    const val BG = 0xFFF4F7FB.toInt()
     const val CARD = Color.WHITE
-    const val INK = 0xFF13233A.toInt()
-    const val MUTED = 0xFF5D6B7E.toInt()
-    const val RED = 0xFFD64545.toInt()
-    const val AMBER_BG = 0xFFFFF4DC.toInt()
+    const val INK = 0xFF102A43.toInt()
+    const val MUTED = 0xFF52606D.toInt()
+    const val LINE = 0xFFDCE3EB.toInt()
 
     fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
@@ -29,39 +34,64 @@ object Ui {
         if (stroke > 0) setStroke(stroke, strokeColor)
     }
 
-    fun Context.text(s: String, size: Float, color: Int = INK, bold: Boolean = false) = TextView(this).apply {
-        text = s
-        textSize = size
-        setTextColor(color)
-        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    }
+    /** Background with a touch ripple, so taps give visible feedback. */
+    fun pressable(base: Drawable, rippleColor: Int = 0x33000000) =
+        RippleDrawable(ColorStateList.valueOf(rippleColor), base, null)
+
+    fun Context.text(s: String, size: Float, color: Int = INK, bold: Boolean = false, center: Boolean = false) =
+        TextView(this).apply {
+            text = s
+            textSize = size
+            setTextColor(color)
+            setLineSpacing(0f, 1.1f)
+            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            if (center) gravity = Gravity.CENTER
+        }
 
     fun Context.card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(CARD, dp(18).toFloat())
-        setPadding(dp(18), dp(16), dp(18), dp(16))
-        elevation = dp(1).toFloat()
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(14) }
+        background = rounded(CARD, dp(24).toFloat(), dp(1), LINE)
+        setPadding(dp(20), dp(18), dp(20), dp(18))
     }
 
-    fun Context.button(s: String, fill: Int = BLUE, textColor: Int = Color.WHITE, onClick: () -> Unit) =
-        Button(this).apply {
-            text = s
-            isAllCaps = false
-            textSize = 16f
-            setTextColor(textColor)
-            background = rounded(fill, dp(14).toFloat())
-            stateListAnimator = null
-            minHeight = dp(52)
-            setOnClickListener { onClick() }
-        }
+    /** A large two-line button: big title, smaller subtitle. */
+    fun Context.bigButton(
+        title: String, sub: String?, fill: Int, textColor: Int = Color.WHITE,
+        stroke: Int = 0, height: Int = 96, onClick: () -> Unit,
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        minimumHeight = dp(height)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        background = pressable(rounded(fill, dp(22).toFloat(), if (stroke != 0) dp(2) else 0, stroke))
+        isClickable = true
+        isFocusable = true
+        addView(text(title, 23f, textColor, bold = true, center = true))
+        if (sub != null) addView(text(sub, 16f, textColor, center = true).apply { alpha = 0.9f })
+        setOnClickListener { onClick() }
+    }
+
+    /** A pill you can select (durations, language). */
+    fun Context.chip(label: String, selected: Boolean, onClick: () -> Unit) = text(
+        label, 19f, if (selected) Color.WHITE else INK, bold = true, center = true
+    ).apply {
+        minHeight = dp(56)
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        background = pressable(
+            if (selected) rounded(BLUE, dp(16).toFloat()) else rounded(Color.WHITE, dp(16).toFloat(), dp(2), LINE)
+        )
+        isClickable = true
+        setOnClickListener { onClick() }
+    }
 
     fun Context.row(vararg views: View, gravity: Int = Gravity.CENTER_VERTICAL) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         this.gravity = gravity
         views.forEach { addView(it) }
+    }
+
+    fun weight(ctx: Context, leftDp: Int = 0) = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+        marginStart = (leftDp * ctx.resources.displayMetrics.density).toInt()
     }
 
     fun spacer(ctx: Context) = View(ctx).apply {

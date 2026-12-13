@@ -18,15 +18,8 @@ class AlarmReceiver : BroadcastReceiver() {
             Notifier.ACTION_DISMISS -> Notifier.cancelAlarm(ctx)
             Notifier.ACTION_SNOOZE -> {
                 Notifier.cancelAlarm(ctx)
-                if (id == -2) {
-                    // "+5 min" on the pump-off alarm: extend the pump run.
-                    val end = System.currentTimeMillis() + 5 * 60_000L
-                    Store.setPumpEndAt(ctx, end)
-                    Scheduler.schedulePumpDone(ctx, end)
-                    Notifier.showTimer(ctx, end)
-                } else {
-                    Scheduler.snooze(ctx, id)
-                }
+                if (id == -2) Pump.start(ctx, 5) // "5 more minutes" on the pump-off alarm
+                else Scheduler.snooze(ctx, id)
             }
         }
     }
